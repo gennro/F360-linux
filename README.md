@@ -10,7 +10,7 @@ Getting there takes three things stock Wine doesn't do yet:
   sign-in, because of a bug in shared Direct3D sync objects that's fixed upstream
   ([Wine bug 60893](https://bugs.winehq.org/show_bug.cgi?id=60893)).
 - **Two small Wine patches** (in [`patches/`](patches/)): one keeps Fusion's panels with
-  the Fusion window, the other fixes a "Unable to sign in" error at startup.
+  the Fusion window, the other fixes an intermittent "Unable to sign in" error at startup.
 - **The right settings**: DXVK, Fusion's OpenGL renderer, and Chromium flags for the
   embedded web views.
 
@@ -31,7 +31,7 @@ and an AMD RX 9060 XT with Mesa RADV, using the DXVK 3.2 release that winetricks
 | 3D viewport | Fusion's OpenGL renderer (`VirtualDeviceGLCore`) |
 | Data Panel, Home, embedded web pages | Needs DXVK, which needs Wine 12+ |
 | Browser/Comments panels | Stay attached to Fusion with patch 0001 |
-| Saved sign-in on later launches | Needs patch 0002 |
+| Sign-in on every launch | Needs patch 0002 (otherwise intermittent "Unable to sign in") |
 
 Not tested yet: NVIDIA and Intel GPUs, GNOME and other desktops, Debian/Ubuntu/Fedora.
 Reports are welcome. Please include your distro, desktop, and GPU.
@@ -153,7 +153,7 @@ rm ~/.local/share/fusion360/prefix/drive_c/users/$USER/AppData/Roaming/Autodesk/
 | White or black 3D viewport | Fusion's graphics driver set to `VirtualDeviceGLCore` |
 | Embedded Chromium crashes | `QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox` (the Chromium sandbox doesn't work under Wine) |
 | Panels float above every app | [patch 0001](patches/0001-winex11-managed-tool-popups.patch), below |
-| "Unable to sign in" at startup | [patch 0002](patches/0002-server-image-name-at-process-creation.patch), below |
+| "Unable to sign in" at startup | [patch 0002](patches/0002-wineboot-increment-bootid.patch), below |
 | WebView2 sign-in window | Microsoft's WebView2 runtime installed in the prefix |
 
 **Patch 0001, winex11 managed tool popups.** Fusion's Browser and Comments panels are
@@ -165,14 +165,18 @@ window manager as utility windows, transient for their owner, so they stay with 
 The installer turns it on for `Fusion360.exe` only, matching Qt's `QWindowToolSaveBits`
 class. Menus and tooltips aren't affected.
 
-**Patch 0002, wineserver: record the image name at process creation.** Fusion starts
-Autodesk's sign-in helper (`AdskIdentityManager.exe`) and checks on it right away. On
-Windows a new process has its image name as soon as `CreateProcess` returns. Wine only
-recorded it once the child had mapped its exe, so an early check found a nameless process.
-Fusion then launched a second helper, which quit because one was already running, waited
-on the copy that had quit, and gave up with "Unable to sign in". The patch records the
-requested image path when the process is created. This isn't Fusion-specific and may be
-worth sending upstream.
+**Patch 0002, wineboot: increment BootId on every boot.** Fusion's sign-in code keeps
+per-process state (keyed by process ID) in Boost.Interprocess files under
+`C:\ProgramData\Autodesk\IDSDK`. Boost puts those files in a folder named after the
+Windows `BootId` registry value, which Windows increments at every boot, so state from
+before a reboot is never read. Wine sets `BootId` to 1 once and never changes it, and Wine
+also hands out the same process IDs from session to session. So a new sign-in helper often
+gets the same ID as the previous session's, and Fusion reads that helper's leftover state.
+If the leftover state says "stopped", Fusion decides its new helper is dead, starts a
+second one that quits ("another instance is already running"), and gives up with "Unable
+to sign in". The patch makes wineboot increment `BootId` at the start of each Wine
+session, like a Windows boot. This isn't Fusion-specific, and is a good candidate for
+upstream Wine.
 
 ## License
 

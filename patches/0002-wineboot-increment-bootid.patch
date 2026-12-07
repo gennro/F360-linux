@@ -1,0 +1,37 @@
+diff --git a/programs/wineboot/wineboot.c b/programs/wineboot/wineboot.c
+index 65b402eb5e..2a15686c98 100644
+--- a/programs/wineboot/wineboot.c
++++ b/programs/wineboot/wineboot.c
+@@ -846,6 +846,24 @@ static void create_dynamic_registry_keys(void)
+         RegCloseKey( key );
+ }
+ 
++/* Windows increments BootId on every boot. Applications use it to tell whether state left
++ * on disk predates the current boot; Boost.Interprocess, for instance, keeps its
++ * emulated shared memory and named objects in a directory named after it. */
++static void increment_boot_id(void)
++{
++    HKEY key;
++    DWORD id = 0, size = sizeof(id);
++
++    if (RegCreateKeyExW( HKEY_LOCAL_MACHINE, L"System\\CurrentControlSet\\Control\\Session Manager"
++                         L"\\Memory Management\\PrefetchParameters", 0, NULL, 0,
++                         KEY_QUERY_VALUE | KEY_SET_VALUE, NULL, &key, NULL ))
++        return;
++    RegQueryValueExW( key, L"BootId", NULL, NULL, (BYTE *)&id, &size );
++    id++;
++    RegSetValueExW( key, L"BootId", 0, REG_DWORD, (const BYTE *)&id, sizeof(id) );
++    RegCloseKey( key );
++}
++
+ /* create the ComputerName registry keys */
+ static void create_computer_name_keys(void)
+ {
+@@ -1943,6 +1961,7 @@ int __cdecl main( int argc, char *argv[] )
+     ResetEvent( event );  /* in case this is a restart */
+ 
+     create_user_shared_data();
++    if (init || restart) increment_boot_id();
+     create_hardware_registry_keys();
+     create_dynamic_registry_keys();
+     create_computer_name_keys();
