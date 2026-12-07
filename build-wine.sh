@@ -26,9 +26,11 @@ done
 
 say "Fetching Wine ($WINE_REF)"
 if [[ -d "$SRC/.git" ]]; then
-  git -C "$SRC" fetch --depth 1 origin "refs/tags/$WINE_REF:refs/tags/$WINE_REF" 2>/dev/null \
-    || git -C "$SRC" fetch --depth 1 origin "$WINE_REF"
-  git -C "$SRC" checkout -f --detach "$WINE_REF" 2>/dev/null || git -C "$SRC" checkout -f --detach FETCH_HEAD
+  # Reuse the earlier clone. Always build what was just fetched (FETCH_HEAD): a stale
+  # local branch of the same name would otherwise win for branch refs like "master".
+  git -C "$SRC" remote set-url origin "$WINE_REPO"
+  git -C "$SRC" fetch --depth 1 origin "$WINE_REF"
+  git -C "$SRC" checkout -qf --detach FETCH_HEAD
   git -C "$SRC" clean -fdq
 else
   mkdir -p "$WORK"

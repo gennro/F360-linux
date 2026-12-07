@@ -9,6 +9,7 @@
 #   ./fusion360.sh login URL   hand an adskidmgr:// sign-in link to Fusion
 #   ./fusion360.sh kill        stop everything in the prefix (Fusion sometimes lingers)
 #   ./fusion360.sh winecfg     open winecfg for the prefix
+#   ./fusion360.sh desktop     (re)create the menu entry and sign-in handler
 #   ./fusion360.sh uninstall   remove the menu entries and the prefix
 #
 # Environment overrides: FUSION_HOME, WINE_BIN (a specific wine binary), FUSION_WINE_DIR,
@@ -144,7 +145,8 @@ EOF
 
 # Write Fusion's graphics-driver choice into its machine options (UTF-16 XML).
 set_gfx_driver() {
-  local opt="$WINEPREFIX/drive_c/users/$USER/AppData/Roaming/Autodesk/Neutron Platform/Options/NMachineSpecificOptions.xml"
+  # Wine names the Windows profile after $USER, falling back to the login name.
+  local opt="$WINEPREFIX/drive_c/users/${USER:-$(id -un)}/AppData/Roaming/Autodesk/Neutron Platform/Options/NMachineSpecificOptions.xml"
   mkdir -p "$(dirname "$opt")"
   python3 -I - "$opt" "$FUSION_GFX" <<'PY'
 import pathlib, re, sys
@@ -199,5 +201,5 @@ case "${1:-}" in
   kill)    "$WINESERVER" -k ;;
   uninstall) cmd_uninstall ;;
   winecfg) w winecfg ;;
-  *) sed -n '2,16p' "$SELF"; exit 1 ;;
+  *) sed -n '2,17p' "$SELF"; exit 1 ;;
 esac

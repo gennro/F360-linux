@@ -102,6 +102,7 @@ If the browser shows nothing to open, copy the `adskidmgr:/...` link from the pa
 ./fusion360.sh run         # start Fusion (same as the menu entry)
 ./fusion360.sh kill        # stop a Fusion that hangs or lingers after closing
 ./fusion360.sh winecfg     # Wine settings for the Fusion prefix
+./fusion360.sh desktop     # recreate the menu entry and sign-in link handler
 ./fusion360.sh uninstall   # remove the prefix and menu entries (asks first)
 ```
 
@@ -118,6 +119,9 @@ Environment overrides:
 | `FUSION_DXVK` | `1` on Wine 12+, else `0` | DXVK on or off |
 | `FUSION_GFX` | `VirtualDeviceGLCore` | Fusion's graphics driver option |
 | `WINE_REF` | `wine-12.0-rc1` | Upstream Wine tag that `build-wine.sh` builds |
+
+To update Wine later (for example to `WINE_REF=wine-12.0`), close Fusion first, then
+run `./build-wine.sh` again. It reuses the earlier download and build.
 
 ## Troubleshooting
 
