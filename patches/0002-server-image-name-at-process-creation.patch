@@ -1,0 +1,30 @@
+diff --git a/server/process.c b/server/process.c
+index a86d588259..54a59cfd63 100644
+--- a/server/process.c
++++ b/server/process.c
+@@ -1274,6 +1274,25 @@ DECL_HANDLER(new_process)
+     process->machine = req->machine;
+     process->startup_info = (struct startup_info *)grab_object( info );
+ 
++    /* Windows maps the main image before NtCreateUserProcess returns, so the new process
++     * already has an image name in snapshots and NtQueryInformationProcess. Record the
++     * requested path now; it is replaced when the child maps its main exe. Without this,
++     * a parent that checks its child right after creation sees a nameless process. */
++    if (!process->image && info->data->imagepath_len >= 3 * sizeof(WCHAR))
++    {
++        static const WCHAR prefixW[] = {'\\','?','?','\\'};
++        const WCHAR *path = (const WCHAR *)((const char *)info->data + sizeof(*info->data));
++        data_size_t len = info->data->imagepath_len;
++        int is_dos = path[1] == ':' && path[2] == '\\';
++
++        if ((process->image = mem_alloc( len + (is_dos ? sizeof(prefixW) : 0) )))
++        {
++            if (is_dos) memcpy( process->image, prefixW, sizeof(prefixW) );
++            memcpy( (char *)process->image + (is_dos ? sizeof(prefixW) : 0), path, len );
++            process->imagelen = len + (is_dos ? sizeof(prefixW) : 0);
++        }
++    }
++
+     job = parent->job;
+     while (job)
+     {
