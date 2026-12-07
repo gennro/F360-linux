@@ -75,7 +75,7 @@ sudo dnf builddep wine && sudo dnf install git mingw64-gcc mingw32-gcc winetrick
 ## Install
 
 ```bash
-git clone https://github.com/<you>/F360-linux.git
+git clone https://github.com/gennro/F360-linux.git
 cd F360-linux
 ./build-wine.sh          # 20-40 minutes; installs to ~/.local/opt/wine-fusion
 ./fusion360.sh install   # 20-40 minutes; downloads WebView2 and Fusion (~3 GB)
